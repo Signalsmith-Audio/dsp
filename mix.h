@@ -4,6 +4,7 @@
 #define SIGNALSMITH_DSP_MULTI_CHANNEL_H
 
 #include <array>
+#include <cmath>
 
 namespace signalsmith {
 namespace mix {
@@ -23,7 +24,7 @@ namespace mix {
 	template<typename Sample, int size=-1>
 	class Hadamard {
 	public:
-		static_assert(size >= 0, "Size must be positive (or -1 for dynamic)");
+		static_assert(size == 0 || (size > 0 && (size & (size - 1)) == 0), "Hadamard size must be a power of 2");
 		/// Applies the matrix, scaled so it's orthogonal
 		template<class Data>
 		static void inPlace(Data &&data) {
@@ -83,9 +84,10 @@ namespace mix {
 		/// Skips the scaling, so it's a matrix full of `1`s
 		template<class Data>
 		void unscaledInPlace(Data &&data) const {
+			if (size <= 1 || (size & (size - 1)) != 0) return;
 			int hSize = size/2;
 			while (hSize > 0) {
-				for (int startIndex = 0; startIndex < size; startIndex += hSize*2) {
+				for (int startIndex = 0; startIndex + hSize*2 <= size; startIndex += hSize*2) {
 					for (int i = startIndex; i < startIndex + hSize; ++i) {
 						Sample a = data[i], b = data[i + hSize];
 						data[i] = (a + b);
